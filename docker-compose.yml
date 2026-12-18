@@ -1,0 +1,45 @@
+name: monitor-planta
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: monitor
+      POSTGRES_PASSWORD: monitor-local
+      POSTGRES_DB: monitor
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: ["datos:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U monitor"]
+      interval: 3s
+      retries: 20
+
+  mqtt:
+    image: eclipse-mosquitto:2
+    ports: ["127.0.0.1:1884:1883"]
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mensajes:/mosquitto/data
+
+  api:
+    build: .
+    image: monitor-planta
+    environment: &env
+      MONITOR_DATABASE_URL: postgresql+psycopg://monitor:monitor-local@db:5432/monitor
+      MONITOR_MQTT_HOST: mqtt
+      MONITOR_MQTT_PORT: "1883"
+    ports: ["127.0.0.1:8100:8000"]
+    volumes: ["./panel:/app/panel:ro"]
+    depends_on:
+      db: { condition: service_healthy }
+      mqtt: { condition: service_started }
+
+  simulador:
+    image: monitor-planta
+    command: python -m monitor.simulate
+    environment: *env
+    depends_on: [api]
+
+volumes:
+  datos:
+  mensajes:

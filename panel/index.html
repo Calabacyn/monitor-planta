@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#121518">
+<title>Monitor de planta</title>
+<meta name="description" content="Monitoreo de máquinas industriales con detección temprana de fallas, diagnóstico de alarmas e indicadores de mantenimiento.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23181c20'/><path d='M5 18h6l3-8 4 13 3-6h6' fill='none' stroke='%236ea8d8' stroke-width='2.5' stroke-linejoin='round'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div class="brand">
+      <p class="product">Monitor de planta</p>
+      <p class="source" id="source">Conectando</p>
+    </div>
+    <nav aria-label="Secciones">
+      <a href="#monitor" data-view="monitor">Monitor</a>
+      <a href="#historial" data-view="historial">Historial</a>
+      <a href="#detector" data-view="detector">Detector</a>
+    </nav>
+    <div class="status">
+      <p id="plant-state" role="status"></p>
+      <a class="open-alarms" href="#alarmas"><span id="open-count">0</span> <span id="open-label">alarmas abiertas</span></a>
+      <time id="clock"></time>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div id="notice" class="notice" role="alert" hidden></div>
+
+  <!-- Monitor -->
+  <section id="view-monitor" class="view" aria-labelledby="monitor-title">
+    <div class="view-head">
+      <h1 id="monitor-title">Monitor</h1>
+      <div id="player" class="player" hidden>
+        <button type="button" id="play" class="btn">Pausar</button>
+        <label for="seek">Corrida grabada</label>
+        <input type="range" id="seek" min="0" step="1">
+      </div>
+    </div>
+    <div id="line" class="line" role="group" aria-label="Máquinas"></div>
+    <div class="split">
+      <section id="detail" class="panel detail" aria-labelledby="detail-title">
+        <header class="panel-head">
+          <div>
+            <p class="meta" id="detail-code"></p>
+            <h2 id="detail-title">Cargando</h2>
+          </div>
+          <span id="detail-state"></span>
+          <ul class="legend" aria-label="Referencias del gráfico">
+            <li><i class="k-line"></i>Lectura</li>
+            <li><i class="k-band"></i>Rango normal</li>
+            <li><i class="k-limit"></i>Límite</li>
+          </ul>
+          <div id="faults" class="faults" hidden>
+            <span class="meta">Simular falla</span>
+            <div id="fault-buttons" class="actions"></div>
+          </div>
+        </header>
+        <p id="feedback" class="feedback" role="status"></p>
+        <div id="charts" class="charts"></div>
+      </section>
+      <section id="alarmas" class="panel alarms" aria-labelledby="alarms-title">
+        <header class="panel-head"><h2 id="alarms-title">Alarmas recientes</h2></header>
+        <ul id="alarms"></ul>
+      </section>
+    </div>
+  </section>
+
+  <!-- Historial -->
+  <section id="view-historial" class="view" aria-labelledby="history-title" hidden>
+    <div class="view-head">
+      <h1 id="history-title">Historial</h1>
+      <div class="toolbar">
+        <div class="segmented" id="ranges" role="group" aria-label="Período"></div>
+        <a class="btn" id="export-alarms" download>Exportar alarmas (CSV)</a>
+      </div>
+    </div>
+    <dl class="kpis" id="kpis"></dl>
+    <div class="history-grid">
+      <div class="history-left">
+        <section class="panel" aria-labelledby="machines-title">
+          <header class="panel-head"><h2 id="machines-title">Por máquina</h2><p class="meta" id="history-note"></p></header>
+          <div class="scroll"><table id="machine-table" class="data"></table></div>
+          <p class="meta legend-note">Diagnóstico: R falla real · F falsa alarma · P pendiente.</p>
+        </section>
+        <section class="panel log" aria-labelledby="log-title">
+          <header class="panel-head">
+            <h2 id="log-title">Registro de alarmas</h2>
+            <div class="filters">
+              <label>Máquina <select id="filter-machine"><option value="">Todas</option></select></label>
+              <label>Diagnóstico
+                <select id="filter-diagnosis">
+                  <option value="">Todos</option><option value="pending">Pendiente</option>
+                  <option value="real">Falla real</option><option value="false">Falsa alarma</option>
+                </select>
+              </label>
+            </div>
+          </header>
+          <div class="scroll log-body">
+            <table id="log" class="data"></table>
+            <div class="log-foot"><p class="meta" id="log-count"></p><button type="button" class="btn btn-small" id="log-more" hidden>Ver más</button></div>
+          </div>
+        </section>
+      </div>
+      <section class="panel trend" aria-labelledby="trend-title">
+        <header class="panel-head">
+          <div><p class="meta" id="trend-meta"></p><h2 id="trend-title">Tendencia</h2></div>
+          <ul class="legend" aria-label="Referencias del gráfico">
+            <li><i class="k-line"></i>Promedio</li>
+            <li><i class="k-range"></i>Mín. y máx.</li>
+            <li><i class="k-span"></i>Falla</li>
+            <li><i class="k-limit"></i>Límite</li>
+          </ul>
+          <a class="btn btn-small" id="export-readings" download>Exportar lecturas (CSV)</a>
+        </header>
+        <div id="trend" class="charts"></div>
+      </section>
+    </div>
+  </section>
+
+  <!-- Detector -->
+  <section id="view-detector" class="view" aria-labelledby="detector-title" hidden>
+    <div class="view-head"><h1 id="detector-title">Detector</h1></div>
+    <div class="columns">
+      <section class="panel prose" aria-labelledby="method-title">
+        <header class="panel-head"><h2 id="method-title">Cómo decide</h2></header>
+        <ol>
+          <li><b>Aprende.</b> Con las primeras 120 lecturas de cada variable calcula la media y el desvío de su funcionamiento normal.</li>
+          <li><b>Vigila.</b> Expresa cada lectura en desvíos respecto de esa media y la suaviza con una media móvil exponencial, que reduce el ruido y acumula los corrimientos sostenidos.</li>
+          <li><b>Avisa.</b> Advertencia si el valor suavizado supera el umbral durante 3 lecturas; crítica si la medición pasa el límite de seguridad 2 veces seguidas.</li>
+        </ol>
+      </section>
+      <section class="panel" aria-labelledby="evaluation-title">
+        <header class="panel-head"><h2 id="evaluation-title">Evaluación</h2></header>
+        <p class="note pad" id="evaluation-text"></p>
+        <div class="scroll"><table id="evaluation-table" class="data"></table></div>
+      </section>
+    </div>
+    <dl class="title-block" id="title-block"></dl>
+  </section>
+</div>
+
+<dialog id="diagnosis" aria-labelledby="diagnosis-title">
+  <form method="dialog" id="diagnosis-form">
+    <h2 id="diagnosis-title">Diagnóstico de la alarma</h2>
+    <p class="meta" id="diagnosis-subject"></p>
+    <fieldset>
+      <legend>¿Qué se encontró?</legend>
+      <label><input type="radio" name="outcome" value="real" required> Falla real</label>
+      <label><input type="radio" name="outcome" value="false"> Falsa alarma</label>
+    </fieldset>
+    <label class="field">Causa
+      <select name="cause" id="diagnosis-cause" disabled>
+        <option value="">Sin especificar</option><option value="bearing">Rodamiento</option>
+        <option value="cooling">Refrigeración</option><option value="jam">Atasco o sobrecarga</option><option value="other">Otra</option>
+      </select>
+    </label>
+    <label class="field"><span>Nota <span class="meta">(opcional)</span></span>
+      <textarea name="note" maxlength="500" rows="3" placeholder="Por ejemplo: se cambió el rodamiento del lado acople."></textarea>
+    </label>
+    <p class="error" id="diagnosis-error" role="alert"></p>
+    <div class="actions end">
+      <button type="button" class="btn" id="diagnosis-cancel">Cancelar</button>
+      <button type="submit" class="btn btn-primary">Guardar</button>
+    </div>
+  </form>
+</dialog>
+<div id="tooltip" class="tooltip" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

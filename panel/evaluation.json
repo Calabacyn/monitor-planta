@@ -1,0 +1,36 @@
+{
+  "threshold": 4.0,
+  "machineMonths": 40,
+  "falseAlarms": 18,
+  "falsePerMachineMonth": 0.45,
+  "overall": {
+    "faults": 973,
+    "detected": 973,
+    "early": 966,
+    "earlyPct": 99.3,
+    "medianLead": 65
+  },
+  "byKind": {
+    "bearing": {
+      "faults": 332,
+      "detected": 332,
+      "early": 332,
+      "earlyPct": 100.0,
+      "medianLead": 71.0
+    },
+    "cooling": {
+      "faults": 321,
+      "detected": 321,
+      "early": 321,
+      "earlyPct": 100.0,
+      "medianLead": 98
+    },
+    "jam": {
+      "faults": 320,
+      "detected": 320,
+      "early": 313,
+      "earlyPct": 97.8,
+      "medianLead": 13.0
+    }
+  }
+}

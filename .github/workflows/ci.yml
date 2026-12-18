@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: monitor
+          POSTGRES_PASSWORD: monitor-local
+          POSTGRES_DB: monitor
+        ports: ["5433:5432"]
+        options: --health-cmd "pg_isready -U monitor" --health-interval 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: pytest
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Levantar todo y comprobar que las lecturas llegan a la base
+        run: |
+          docker compose up -d --build
+          for i in $(seq 30); do
+            if curl -s localhost:8100/api/health | grep -Eq '"stored":[1-9]'; then exit 0; fi
+            sleep 2
+          done
+          docker compose logs
+          exit 1
